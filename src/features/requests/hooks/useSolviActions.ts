@@ -13,6 +13,7 @@ import {
   notifyTicketCreatedResolutor,
   notifyTicketCreatedSolicitante,
 } from '../services/SolviTicketNotifications.service';
+import { origenDe } from '../lib/categorizarListo';
 
 /**
  * Hook de acciones para la creación de tickets de Solvi.
@@ -65,6 +66,7 @@ function emptyTicket(user?: UserProfile | null): SolviTicket {
     ticket_solvi_solicitante: user?.User_Name ?? '',
     ticket_solvi_subcategoria: null,
     ticket_solvi_titulo: '',
+    tipo_solicitud: ''
   };
 }
 
@@ -240,6 +242,7 @@ export function useSolviActionsTickets(user?: UserProfile | null): UseSolviActio
       const horasEfectivas = ansHoras != null && ansHoras > 0 ? ansHoras : DEFAULT_SLA_HORAS;
       const fechaMaxima = await calcularFechaSolucion(horasEfectivas);
       const resolutor = await assignResolutor(tecnicosService, turnoNocturno);
+      const tipo_solicitud = origenDe(state.ticket_solvi_solicitante ?? "")
 
       const payload: SolviTicket = {
         ...state,
@@ -252,7 +255,8 @@ export function useSolviActionsTickets(user?: UserProfile | null): UseSolviActio
         ticket_solvi_subcategoria: subcategoria ?? null,
         ticket_solvi_articulo: articulo ?? null,
         ticket_solvi_ans: ansNombre ?? null,
-        ticket_solvi_fuente: turnoNocturno ? "Disponibilidad" : "Aplicativo"
+        ticket_solvi_fuente: turnoNocturno ? "Disponibilidad" : "Aplicativo",
+        tipo_solicitud
       };
 
       const { error, data: ticketCreated } = await supabase

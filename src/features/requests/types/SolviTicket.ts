@@ -15,4 +15,5 @@ export type SolviTicket = {
   ticket_solvi_correo_resolutor: string | null;
   ticket_solvi_descripcion: string;
   ticket_solvi_articulo: string | null;
+  tipo_solicitud: string
 };
