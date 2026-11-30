@@ -18,7 +18,7 @@ const normalizar = (s?: string) =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "") // quita tildes
     .trim()
-    .toUpperCase();
+    .toLocaleLowerCase();
 
 export function origenDe(solicitante?: string): Origen {
   const nombre = normalizar(solicitante);
