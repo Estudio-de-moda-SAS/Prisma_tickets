@@ -17,13 +17,16 @@ const DEFAULT_SENDER = 'alert@estudiodemoda.com.co';
 
 /** Remitente del correo según el equipo al que va dirigido el ticket. */
 async function resolveSender(supabase: DB, requestId: string): Promise<string> {
+
   const { data } = await supabase
     .from('TBL_Request_Team')
     .select('team:TBL_Board_Teams!Request_Team_ID ( Board_Team_Code )')
     .eq('Request_Team_Request_ID', requestId)
     .limit(1)
     .maybeSingle();
+  
   const code = (data as any)?.team?.Board_Team_Code as string | undefined;
+  console.debug("[DEBUG CORREO] resolveSender data: ", code, " sender: ", (code && SENDER_BY_TEAM_CODE[code]) || DEFAULT_SENDER)
   return (code && SENDER_BY_TEAM_CODE[code]) || DEFAULT_SENDER;
 }
 
