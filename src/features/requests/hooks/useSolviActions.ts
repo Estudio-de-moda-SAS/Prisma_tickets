@@ -1,19 +1,27 @@
-import React from 'react';
-import { useAuth } from '@/auth/AuthProvider';
-import { GraphRest } from '@/graph/GraphRest';
-import { supabase } from '@/lib/supabaseClient';
-import type { UserProfile } from '@/types/commons';
-import type { SolviTicket } from '../types/SolviTicket';
-import { UsuariosSPService, type UsuariosSP } from '../services/TecnicosSharepointSolvi.service';
-import { calcularFechaSolucion, isTurnoNocturnoAhora, DEFAULT_SLA_HORAS } from '../services/SolviBusinessDate.service';
-import { pickTecnicoConMenosCasos,} from '../services/SolviTicketAssignment.service';
-import { fetchPersonaDisponibleAhora } from '../services/SolviShifts.service';
-import { uploadSolviAttachment as uploadSolviAttachmentToStorage } from '../services/SolviAttachments.service';
+import React from "react";
+import { useAuth } from "@/auth/AuthProvider";
+import { GraphRest } from "@/graph/GraphRest";
+import { supabase } from "@/lib/supabaseClient";
+import type { UserProfile } from "@/types/commons";
+import type { SolviTicket } from "../types/SolviTicket";
+import {
+  UsuariosSPService,
+  type UsuariosSP,
+} from "../services/TecnicosSharepointSolvi.service";
+import {
+  calcularFechaSolucion,
+  isTurnoNocturnoAhora,
+  DEFAULT_SLA_HORAS,
+} from "../services/SolviBusinessDate.service";
+import { pickTecnicoConMenosCasos } from "../services/SolviTicketAssignment.service";
+import { fetchPersonaDisponibleAhora } from "../services/SolviShifts.service";
+import { uploadSolviAttachment as uploadSolviAttachmentToStorage } from "../services/SolviAttachments.service";
 import {
   notifyTicketCreatedResolutor,
   notifyTicketCreatedSolicitante,
-} from '../services/SolviTicketNotifications.service';
-import { origenDe } from '../lib/categorizarListo';
+} from "../services/SolviTicketNotifications.service";
+import { origenDe } from "../lib/categorizarListo";
+import { apiClient } from "@/lib/apiClient";
 
 /**
  * Hook de acciones para la creación de tickets de Solvi.
@@ -32,12 +40,15 @@ import { origenDe } from '../lib/categorizarListo';
  * @module useSolviActionsTickets
  */
 
-export type { SolviTicket } from '../types/SolviTicket';
+export type { SolviTicket } from "../types/SolviTicket";
 export {
   notifySolviCommentActivity,
   resolveSolviCommentNotificationRecipients,
-} from '../services/SolviTicketNotifications.service';
-export { parseDateFlex, toISODateTimeFlex } from '../services/SolviBusinessDate.service';
+} from "../services/SolviTicketNotifications.service";
+export {
+  parseDateFlex,
+  toISODateTimeFlex,
+} from "../services/SolviBusinessDate.service";
 
 /**
  * Construye un ticket vacío con los valores por defecto del formulario.
@@ -56,17 +67,17 @@ function emptyTicket(user?: UserProfile | null): SolviTicket {
     ticket_solvi_articulo: null,
     ticket_solvi_categoria: null,
     ticket_solvi_correo_resolutor: null,
-    ticket_solvi_correo_solicitante: user?.User_Email ?? '',
-    ticket_solvi_descripcion: '',
-    ticket_solvi_estado: 'En Atención',
+    ticket_solvi_correo_solicitante: user?.User_Email ?? "",
+    ticket_solvi_descripcion: "",
+    ticket_solvi_estado: "En Atención",
     ticket_solvi_fechaapertura: new Date(),
     ticket_solvi_fechamaxima: null,
-    ticket_solvi_fuente: 'Aplicación',
+    ticket_solvi_fuente: "Aplicación",
     ticket_solvi_resolutor: null,
-    ticket_solvi_solicitante: user?.User_Name ?? '',
+    ticket_solvi_solicitante: user?.User_Name ?? "",
     ticket_solvi_subcategoria: null,
-    ticket_solvi_titulo: '',
-    tipo_solicitud: ''
+    ticket_solvi_titulo: "",
+    tipo_solicitud: "",
   };
 }
 
@@ -83,7 +94,6 @@ function emptyTicket(user?: UserProfile | null): SolviTicket {
 //   return resolutor;
 // }
 
-
 /**
  * Selecciona el técnico con menos casos y le incrementa la carga.
  *
@@ -93,15 +103,18 @@ function emptyTicket(user?: UserProfile | null): SolviTicket {
  * @param tecnicosService - Servicio de técnicos (SharePoint).
  * @returns El técnico asignado, o `null` si no hay ninguno disponible.
  */
-async function assignTechnicianAndBumpLoad(tecnicosService: UsuariosSPService): Promise<UsuariosSP | null> {
+async function assignTechnicianAndBumpLoad(
+  tecnicosService: UsuariosSPService,
+): Promise<UsuariosSP | null> {
   const resolutor = await pickTecnicoConMenosCasos(tecnicosService);
   if (!resolutor) return null;
 
   const casosActuales = Number(resolutor.Numerodecasos ?? 0);
-  await tecnicosService.update(String(resolutor.Id), { Numerodecasos: casosActuales + 1 });
+  await tecnicosService.update(String(resolutor.Id), {
+    Numerodecasos: casosActuales + 1,
+  });
   return resolutor;
 }
-
 
 /** Resolutor asignado a un ticket: su correo y nombre. */
 type ResolutorAsignado = { correo: string; nombre: string };
@@ -119,22 +132,30 @@ type ResolutorAsignado = { correo: string; nombre: string };
  * @param isTurnoNocturnoAhora - Si el momento actual es turno nocturno.
  * @returns El {@link ResolutorAsignado}, o `null` si no se pudo asignar.
  */
-async function assignResolutor(tecnicosService: UsuariosSPService, isTurnoNocturnoAhora: boolean): Promise<ResolutorAsignado | null> {
+async function assignResolutor(
+  tecnicosService: UsuariosSPService,
+  isTurnoNocturnoAhora: boolean,
+): Promise<ResolutorAsignado | null> {
   if (isTurnoNocturnoAhora) {
     let disponibleAhora = null;
     try {
       disponibleAhora = await fetchPersonaDisponibleAhora();
     } catch (err) {
-      console.error('[Flow] Error consultando disponibilidad de turnos:', err);
+      console.error("[Flow] Error consultando disponibilidad de turnos:", err);
     }
 
     if (disponibleAhora?.correo) {
-      return { correo: disponibleAhora.correo, nombre: disponibleAhora.nombre ?? '' };
+      return {
+        correo: disponibleAhora.correo,
+        nombre: disponibleAhora.nombre ?? "",
+      };
     }
   }
 
   const resolutor = await assignTechnicianAndBumpLoad(tecnicosService);
-  return resolutor ? { correo: resolutor.Correo, nombre: resolutor.Title } : null;
+  return resolutor
+    ? { correo: resolutor.Correo, nombre: resolutor.Title }
+    : null;
 }
 
 /**
@@ -147,19 +168,21 @@ async function assignResolutor(tecnicosService: UsuariosSPService, isTurnoNoctur
  *
  * @param ticket - Ticket recién creado, o `null`/`undefined`.
  */
-async function notifyTicketCreated(ticket: SolviTicket | null | undefined): Promise<void> {
+async function notifyTicketCreated(
+  ticket: SolviTicket | null | undefined,
+): Promise<void> {
   if (!ticket?.ticket_solvi_correo_resolutor) return;
 
   try {
     await notifyTicketCreatedSolicitante(ticket);
   } catch (err) {
-    console.error('[Flow] Error enviando a solicitante:', err);
+    console.error("[Flow] Error enviando a solicitante:", err);
   }
 
   try {
     await notifyTicketCreatedResolutor(ticket);
   } catch (err) {
-    console.error('[Flow] Error enviando a resolutor:', err);
+    console.error("[Flow] Error enviando a resolutor:", err);
   }
 }
 
@@ -170,6 +193,7 @@ type UseSolviActionsResult = {
   loading: boolean;
   graphService: GraphRest;
   tecnicosService: UsuariosSPService;
+  snipeAssetIds?: number[];
   saveTicket: (
     titulo: string,
     descripcion: string,
@@ -179,8 +203,12 @@ type UseSolviActionsResult = {
     articulo?: string,
     ansHoras?: number | null,
     ansNombre?: string | null,
+    snipeAssetIds?: number[],
   ) => Promise<boolean>;
-  uploadSolviAttachment(file: File, ticketId: number): Promise<{ ok: boolean; url: string }>;
+  uploadSolviAttachment(
+    file: File,
+    ticketId: number,
+  ): Promise<{ ok: boolean; url: string }>;
 };
 
 /**
@@ -198,7 +226,9 @@ type UseSolviActionsResult = {
  *   en `saveTicket`.
  * @returns {@link UseSolviActionsResult} con estado, servicios y acciones.
  */
-export function useSolviActionsTickets(user?: UserProfile | null): UseSolviActionsResult {
+export function useSolviActionsTickets(
+  user?: UserProfile | null,
+): UseSolviActionsResult {
   const { getToken } = useAuth();
   const graphService = React.useMemo(() => new GraphRest(getToken), [getToken]);
   const tecnicosService = React.useMemo(
@@ -206,80 +236,105 @@ export function useSolviActionsTickets(user?: UserProfile | null): UseSolviActio
     [graphService],
   );
 
-  const [state, setState] = React.useState<SolviTicket>(() => emptyTicket(user));
+  const [state, setState] = React.useState<SolviTicket>(() =>
+    emptyTicket(user),
+  );
   const [loading, setLoading] = React.useState(false);
 
   React.useEffect(() => {
     setState(emptyTicket(user));
   }, [user]);
 
-  const uploadSolviAttachment = React.useCallback(async (file: File, ticketId: number) => {
-    setLoading(true);
-    try {
-      return await uploadSolviAttachmentToStorage(file, ticketId);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const uploadSolviAttachment = React.useCallback(
+    async (file: File, ticketId: number) => {
+      setLoading(true);
+      try {
+        return await uploadSolviAttachmentToStorage(file, ticketId);
+      } finally {
+        setLoading(false);
+      }
+    },
+    [],
+  );
 
-  const saveTicket = React.useCallback(async (
-    titulo: string,
-    descripcion: string,
-    archivos: File[],
-    categoria: string,
-    subcategoria?: string,
-    articulo?: string,
-    ansHoras?: number | null,
-    ansNombre?: string | null,
-  ): Promise<boolean> => {
-    if (!user) {
-      throw new Error('El usuario actual aún no está disponible.');
-    }
-
-    setLoading(true);
-    try {
-      const turnoNocturno = await isTurnoNocturnoAhora()
-      const horasEfectivas = ansHoras != null && ansHoras > 0 ? ansHoras : DEFAULT_SLA_HORAS;
-      const fechaMaxima = await calcularFechaSolucion(horasEfectivas);
-      const resolutor = await assignResolutor(tecnicosService, turnoNocturno);
-      const tipo_solicitud = origenDe(state.ticket_solvi_solicitante ?? "")
-
-      const payload: SolviTicket = {
-        ...state,
-        ticket_solvi_fechamaxima: fechaMaxima.toISOString(),
-        ticket_solvi_correo_resolutor: resolutor?.correo ?? '',
-        ticket_solvi_resolutor: resolutor?.nombre ?? '',
-        ticket_solvi_titulo: titulo,
-        ticket_solvi_descripcion: descripcion,
-        ticket_solvi_categoria: categoria,
-        ticket_solvi_subcategoria: subcategoria ?? null,
-        ticket_solvi_articulo: articulo ?? null,
-        ticket_solvi_ans: ansNombre ?? null,
-        ticket_solvi_fuente: turnoNocturno ? "Disponibilidad" : "Aplicativo",
-        tipo_solicitud
-      };
-
-      const { error, data: ticketCreated } = await supabase
-        .from('TBL_Ticket_Solvi')
-        .insert(payload)
-        .select('*')
-        .maybeSingle();
-
-      if (archivos.length > 0) {
-        await Promise.all(
-          archivos.map((file) => uploadSolviAttachmentToStorage(file, ticketCreated?.ticket_solvi_id ?? 0)),
-        );
+  const saveTicket = React.useCallback(
+    async (
+      titulo: string,
+      descripcion: string,
+      archivos: File[],
+      categoria: string,
+      subcategoria?: string,
+      articulo?: string,
+      ansHoras?: number | null,
+      ansNombre?: string | null,
+      snipeAssetIds: number[] = [],
+    ): Promise<boolean> => {
+      if (!user) {
+        throw new Error("El usuario actual aún no está disponible.");
       }
 
-      await notifyTicketCreated(ticketCreated);
+      setLoading(true);
+      try {
+        const turnoNocturno = await isTurnoNocturnoAhora();
+        const horasEfectivas =
+          ansHoras != null && ansHoras > 0 ? ansHoras : DEFAULT_SLA_HORAS;
+        const fechaMaxima = await calcularFechaSolucion(horasEfectivas);
+        const resolutor = await assignResolutor(tecnicosService, turnoNocturno);
+        const tipo_solicitud = origenDe(state.ticket_solvi_solicitante ?? "");
 
-      if (error) throw error;
+        const payload: SolviTicket = {
+          ...state,
+          ticket_solvi_fechamaxima: fechaMaxima.toISOString(),
+          ticket_solvi_correo_resolutor: resolutor?.correo ?? "",
+          ticket_solvi_resolutor: resolutor?.nombre ?? "",
+          ticket_solvi_titulo: titulo,
+          ticket_solvi_descripcion: descripcion,
+          ticket_solvi_categoria: categoria,
+          ticket_solvi_subcategoria: subcategoria ?? null,
+          ticket_solvi_articulo: articulo ?? null,
+          ticket_solvi_ans: ansNombre ?? null,
+          ticket_solvi_fuente: turnoNocturno ? "Disponibilidad" : "Aplicativo",
+          tipo_solicitud,
+        };
 
-      return true;
-    } finally {
-      setLoading(false);
-    }
-  }, [state, tecnicosService, user]);
+        const { error, data: ticketCreated } = await supabase
+          .from("TBL_Ticket_Solvi")
+          .insert(payload)
+          .select("*")
+          .maybeSingle();
+
+        if (archivos.length > 0) {
+          await Promise.all(
+            archivos.map((file) =>
+              uploadSolviAttachmentToStorage(
+                file,
+                ticketCreated?.ticket_solvi_id ?? 0,
+              ),
+            ),
+          );
+        }
+
+        await notifyTicketCreated(ticketCreated);
+        if (ticketCreated?.ticket_solvi_id && snipeAssetIds.length > 0) {
+          try {
+            await apiClient.call("linkSolviTicketAssets", {
+              ticketId: ticketCreated.ticket_solvi_id,
+              snipeAssetIds,
+            });
+          } catch (err) {
+            console.error("[Solvi] Error vinculando equipos:", err);
+          }
+        }
+
+        if (error) throw error;
+
+        return true;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [state, tecnicosService, user],
+  );
 
   return {
     state,

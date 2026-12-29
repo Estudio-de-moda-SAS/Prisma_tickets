@@ -92,3 +92,22 @@ export async function verifySupabaseToken(token: string): Promise<Record<string,
     throw new Error('[API] Token de Supabase sin role authenticated');
   return payload as Record<string, unknown>;
 }
+
+/**
+ * Extrae el correo del usuario de los claims de un token ya verificado.
+ *
+ * @remarks
+ * Entra ID lo entrega en `preferred_username` (v2), `upn` (v1) o `email`
+ * (claim opcional); Supabase Auth lo entrega en `email`. Se normaliza a
+ * minúsculas para compararlo con otros sistemas (PRISMA, Snipe-IT).
+ *
+ * @param claims - Payload devuelto por {@link verifyAzureToken} o {@link verifySupabaseToken}.
+ * @returns El correo normalizado, o `null` si el token no trae ninguno.
+ */
+export function emailFromClaims(claims: Record<string, unknown>): string | null {
+  for (const key of ['email', 'preferred_username', 'upn']) {
+    const value = claims[key];
+    if (typeof value === 'string' && value.includes('@')) return value.trim().toLowerCase();
+  }
+  return null;
+}

@@ -776,6 +776,7 @@ columnas; el código real usa bastantes más (ver filas marcadas abajo).
 | Request_Legacy_Requester | string, nullable | **No está en `supabase.types.ts`**; texto libre del solicitante histórico cuando no hay `User_ID` |
 | Request_Form_Data | jsonb | **No está en `supabase.types.ts`**; datos del formulario dinámico según la plantilla |
 | Request_Template_Schema_Snapshot | jsonb (array) | **No está en `supabase.types.ts`**; snapshot inmutable del `Form_Schema` de la plantilla al momento de crear el ticket |
+| Request_Snipe_Assets | jsonb (array) | **No está en `supabase.types.ts`**; equipos de Snipe-IT vinculados al crear el ticket: `[{ assetId, assetTag, maintenanceId }]`. El historial vive en Snipe-IT como mantenimientos; aquí solo queda el vínculo. Fuente: `supabase/sql/2026-12-21_request_snipe_assets.sql` |
 | Request_Deadline | timestamp, nullable | Solo aparece en `supabase.types.ts`; **no se encontró ningún uso en el código actual** — posiblemente una columna en desuso o eliminada |
 | Request_Time_Consumed | string, nullable | Solo aparece en `supabase.types.ts`; **no se encontró ningún uso en el código actual** — posiblemente en desuso, reemplazada por `Request_Logged_Hours` |
 
@@ -1244,6 +1245,7 @@ por **correo** (texto), no por `User_ID`.
 | ticket_solvi_correo_resolutor | string, nullable | Email |
 | ticket_solvi_descripcion | string | |
 | ticket_solvi_articulo | string, nullable | |
+| ticket_solvi_snipe_assets | jsonb (array) | Equipos de Snipe-IT vinculados al crear el ticket desde PRISMA (Listo): `[{ assetId, assetTag, label, serial, maintenanceId }]`. Lo escribe la acción `linkSolviTicketAssets` (`handlers/snipeit.ts`); se muestra en la sección "Equipos" de `SolviTicketModal`. El historial vive en Snipe-IT como mantenimientos. Fuente: `supabase/sql/2026-12-22_ticket_solvi_snipe_assets.sql` |
 
 **Relaciones:**
 - Referenciada por `TBL_Seguimientos_Solvi.seguimientos_solvi_id_ticket`, `TBL_Ticket_Attachments_Solvi.id_ticket`, `TBL_Solvi_Comments.Comment_Ticket_ID`, `TBL_Solvi_Participants.Ticket_ID`

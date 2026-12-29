@@ -1,5 +1,5 @@
 // @ts-ignore
-import { verifyAzureToken, verifySupabaseToken } from './lib/auth.ts';
+import { verifyAzureToken, verifySupabaseToken, emailFromClaims } from './lib/auth.ts';
 // @ts-ignore
 import { createServiceClient } from './lib/supabase.ts';
 // @ts-ignore
@@ -114,9 +114,10 @@ if (body.action === 'migrateRequest'
   //  2. token de Supabase Auth (camino nuevo)
   let authOk = false;
   let authError = '';
+  let claims: Record<string, unknown> = {};
 
   try {
-    await verifyAzureToken(token);   // [MSAL-LEGACY]
+    claims = await verifyAzureToken(token);   // [MSAL-LEGACY]
     authOk = true;
   } catch (azureErr) {
     authError = (azureErr as Error).message;
@@ -124,7 +125,7 @@ if (body.action === 'migrateRequest'
 
   if (!authOk) {
     try {
-      await verifySupabaseToken(token);
+      claims = await verifySupabaseToken(token);
       authOk = true;
     } catch (sbErr) {
       authError = `${authError} | supabase: ${(sbErr as Error).message}`;
@@ -137,8 +138,10 @@ if (body.action === 'migrateRequest'
   }
 
   // ── Despacho de la acción autenticada ──
+  // La identidad sale del token ya verificado, nunca del payload: así los
+  // handlers que la usan (p. ej. Snipe-IT) no pueden ser suplantados.
   const supabase = createServiceClient();
-  const dispatch = createDispatch(supabase);
+  const dispatch = createDispatch(supabase, { email: emailFromClaims(claims) });
   try {
     return corsResponse({ data: await dispatch(body.action, body.payload ?? {}) });
   } catch (err) {

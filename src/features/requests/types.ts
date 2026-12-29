@@ -283,6 +283,8 @@ export type CrearRequestPayload = {
   acceptanceCriteria:  string[];
   /** IDs de usuarios resolutores a asignar al crear */
   assigneeIds?:        number[];
+  /** IDs de equipos de Snipe-IT del solicitante; el backend los verifica antes de guardarlos */
+  snipeAssetIds?:      number[];
 };
 
 export type MoverRequestPayload = {
