@@ -501,6 +501,7 @@ async fetchMyMentions(userId: number): Promise<Request[]> {
       requesterDepartmentId: rest.requesterDepartmentId ?? null,
       isConfidential:  rest.isConfidential ?? false,
       formData:        rest.formData ?? {},
+      snipeAssetIds:   rest.snipeAssetIds ?? [],
     });
     return mapRowToRequest(row);
   }

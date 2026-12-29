@@ -1,4 +1,4 @@
-import type { ActionHandler, Dispatch } from './shared/types.ts';
+import type { ActionHandler, AuthIdentity, Dispatch } from './shared/types.ts';
 import type { DB } from './lib/supabase.ts';
 // @ts-ignore
 import { requestHandlers }          from './handlers/requests.ts';
@@ -54,6 +54,8 @@ import { solviHandlers } from './handlers/solvi.ts';
 import { historyHandlers } from './handlers/history.ts';
 // @ts-ignore
 import { transferHandlers } from './handlers/transfers.ts';
+// @ts-ignore
+import { snipeItHandlers } from './handlers/snipeit.ts';
 
 /**
  * Router central de acciones.
@@ -101,6 +103,7 @@ const handlers: Record<string, ActionHandler> = {
   ...solviHandlers,
   ...historyHandlers,
   ...transferHandlers,
+  ...snipeItHandlers,
 };
 
 /**
@@ -113,14 +116,15 @@ const handlers: Record<string, ActionHandler> = {
  * otras acciones. Si la acción no existe, lanza un error.
  *
  * @param supabase - Cliente de Supabase que se inyecta en el contexto de cada handler.
+ * @param auth - Identidad del usuario autenticado; se omite en los caminos internos.
  * @returns La función {@link Dispatch} lista para ejecutar acciones.
  * @throws Al despachar una acción desconocida (`Acción desconocida: <action>`).
  */
-export function createDispatch(supabase: DB): Dispatch {
+export function createDispatch(supabase: DB, auth?: AuthIdentity): Dispatch {
   const dispatch: Dispatch = (action, payload) => {
     const handler = handlers[action];
     if (!handler) throw new Error(`[API] Acción desconocida: ${action}`);
-    return handler(payload, { supabase, dispatch });
+    return handler(payload, { supabase, dispatch, auth });
   };
   return dispatch;
 }

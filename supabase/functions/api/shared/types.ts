@@ -30,6 +30,19 @@ export interface ActionContext {
   supabase: DB;
   /** Función para invocar otras acciones desde dentro de un handler. */
   dispatch: Dispatch;
+  /**
+   * Identidad del usuario autenticado, tomada del token verificado.
+   * Ausente en los caminos internos (jobs, migración), que no tienen usuario.
+   */
+  auth?: AuthIdentity;
+}
+
+/**
+ * Identidad del usuario que hizo la petición, derivada del JWT verificado.
+ */
+export interface AuthIdentity {
+  /** Correo en minúsculas, o `null` si el token no lo incluye. */
+  email: string | null;
 }
 
 /**
