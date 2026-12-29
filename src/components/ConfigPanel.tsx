@@ -51,6 +51,16 @@ export const EMOJIS = [
   '📝','📌','⭐','🔥','⏰','📅','👤','👥',
   '💻','🖥️','📧','📞','🔗','📎','🎫','🚨',
   '⚠️','❗','❓','♻️','🧩','📁','🔓','🏠',
+    // Equipos y periféricos
+  '🖱️','💾','💿','🔌','🔋','🎧','📷','🕹️',
+  // Redes y comunicaciones
+  '📡','📶','☁️','📲','☎️','📠','📨','🛰️',
+  // Seguridad y accesos
+  '🔐','🗝️','🕵️','🧱','🦠','⛔','👁️','🆔',
+  // Desarrollo y datos
+  '🧑‍💻','👾','🧠','🗄️','🧮','🔀','⚡','📜',
+  // Soporte y operación
+  '🧰','🔩','🆘','🚧','🔄','📥','📤','🗑️',
 ];
 
 const TEAM_CODE_COLORS: Record<string, string> = {
